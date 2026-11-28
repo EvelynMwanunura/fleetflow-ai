@@ -26,3 +26,14 @@
 - Verified requests for nonexistent vehicles return HTTP 404.
 - Added service unit tests and controller tests.
 - Automated test results: 23 passed, 0 failures, 0 errors, 0 skipped.
+
+## 2026-11-28 — PostgreSQL integration testing
+
+- Added an isolated PostgreSQL integration test configuration.
+- Created `fleetflow_test` as a separate test database.
+- Added `VehiclePostgresIntegrationTest`, opt-in with `-Dfleetflow.postgres.integration=true`.
+- Verified Flyway migrations and Hibernate schema validation successfully ran against PostgreSQL.
+- Successfully saved and retrieved a vehicle from PostgreSQL; test cleanup was performed.
+- Normal H2 test suite: 23 passed, 0 failures, 0 errors.
+- PostgreSQL integration test: 1 passed, 0 failures, 0 errors.
+- No production application code or existing migrations were changed.
