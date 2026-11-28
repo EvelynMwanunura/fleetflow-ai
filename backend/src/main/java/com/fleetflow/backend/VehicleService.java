@@ -1,5 +1,7 @@
 package com.fleetflow.backend;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -7,6 +9,10 @@ import java.util.Locale;
 
 @Service
 public class VehicleService {
+
+    private static final String REGISTRATION_UNIQUE_CONSTRAINT =
+            "uq_vehicles_registration_number_normalized";
+    private static final String UNIQUE_VIOLATION_SQL_STATE = "23505";
 
     private final VehicleRepository vehicleRepository;
 
@@ -34,7 +40,7 @@ public class VehicleService {
                 registrationNumber);
     }
 
-    return vehicleRepository.save(vehicle);
+    return saveVehicle(vehicle);
 }
     public Vehicle updateVehicle(Long id, Vehicle updatedVehicle) {
     Vehicle existingVehicle = getVehicleById(id);
@@ -60,8 +66,35 @@ public class VehicleService {
     existingVehicle.setCurrentMileage(updatedVehicle.getCurrentMileage());
     existingVehicle.setStatus(updatedVehicle.getStatus());
 
-    return vehicleRepository.save(existingVehicle);
+    return saveVehicle(existingVehicle);
 }
+
+    private Vehicle saveVehicle(Vehicle vehicle) {
+        try {
+            return vehicleRepository.saveAndFlush(vehicle);
+        } catch (DataIntegrityViolationException exception) {
+            if (isRegistrationUniqueViolation(exception)) {
+                throw new DuplicateVehicleException(
+                        vehicle.getRegistrationNumber());
+            }
+            throw exception;
+        }
+    }
+
+    private boolean isRegistrationUniqueViolation(
+            DataIntegrityViolationException exception) {
+        Throwable cause = exception;
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException violation) {
+                return UNIQUE_VIOLATION_SQL_STATE.equals(
+                        violation.getSQLState())
+                        && REGISTRATION_UNIQUE_CONSTRAINT.equals(
+                                violation.getConstraintName());
+            }
+            cause = cause.getCause();
+        }
+        return false;
+    }
 
     private String normalizeRegistrationNumber(String registrationNumber) {
         return registrationNumber == null

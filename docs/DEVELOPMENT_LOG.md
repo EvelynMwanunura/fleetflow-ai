@@ -37,3 +37,13 @@
 - Normal H2 test suite: 23 passed, 0 failures, 0 errors.
 - PostgreSQL integration test: 1 passed, 0 failures, 0 errors.
 - No production application code or existing migrations were changed.
+
+## 2026-11-28 — Vehicle database integrity
+
+- Added V2 Flyway migrations for PostgreSQL and H2; V1 remains unchanged.
+- Added database CHECK constraints for vehicle type, status, year (1900–2100), capacity, and mileage.
+- Added case-insensitive, trimmed registration uniqueness and a preflight that aborts PostgreSQL migration if existing registrations collide.
+- Kept the service duplicate pre-check and translate only SQLSTATE 23505 violations of `uq_vehicles_registration_number_normalized` to HTTP 409.
+- Corrected the unrelated CHECK violation integration case to use JDBC directly, bypassing entity Bean Validation; added a service-path test for a Java-valid value rejected by the database.
+- Verified the normal H2 suite: 33 tests, 0 failures, 0 errors, 6 skipped.
+- The latest opt-in PostgreSQL run did not complete: all 6 integration test contexts failed to connect because PostgreSQL rejected the `postgres` password. No PostgreSQL migration or integration assertions ran.

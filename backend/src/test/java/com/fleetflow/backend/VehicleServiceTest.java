@@ -1,14 +1,17 @@
 package com.fleetflow.backend;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 
 import java.lang.reflect.Field;
+import java.sql.SQLException;
 import java.time.Year;
 import java.util.List;
 import java.util.Optional;
@@ -51,12 +54,12 @@ class VehicleServiceTest {
         Vehicle vehicle = createVehicle("REG-001");
         when(vehicleRepository.existsByRegistrationNumberIgnoreCase("REG-001"))
                 .thenReturn(false);
-        when(vehicleRepository.save(vehicle)).thenReturn(vehicle);
+        when(vehicleRepository.saveAndFlush(vehicle)).thenReturn(vehicle);
 
         Vehicle result = vehicleService.createVehicle(vehicle);
 
         assertSame(vehicle, result);
-        verify(vehicleRepository).save(vehicle);
+        verify(vehicleRepository).saveAndFlush(vehicle);
     }
 
     @Test
@@ -69,7 +72,7 @@ class VehicleServiceTest {
                 DuplicateVehicleException.class,
                 () -> vehicleService.createVehicle(vehicle));
 
-        verify(vehicleRepository, never()).save(any(Vehicle.class));
+        verify(vehicleRepository, never()).saveAndFlush(any(Vehicle.class));
     }
 
     @Test
@@ -77,14 +80,50 @@ class VehicleServiceTest {
         Vehicle vehicle = createVehicle("  reg-001  ");
         when(vehicleRepository.existsByRegistrationNumberIgnoreCase("REG-001"))
                 .thenReturn(false);
-        when(vehicleRepository.save(vehicle)).thenReturn(vehicle);
+        when(vehicleRepository.saveAndFlush(vehicle)).thenReturn(vehicle);
 
         Vehicle result = vehicleService.createVehicle(vehicle);
 
         assertSame(vehicle, result);
         assertEquals("REG-001", vehicle.getRegistrationNumber());
         verify(vehicleRepository).existsByRegistrationNumberIgnoreCase("REG-001");
-        verify(vehicleRepository).save(vehicle);
+        verify(vehicleRepository).saveAndFlush(vehicle);
+    }
+
+    @Test
+    void createVehicleTranslatesNormalizedRegistrationUniqueViolation() {
+        Vehicle vehicle = createVehicle("REG-001");
+        when(vehicleRepository.existsByRegistrationNumberIgnoreCase("REG-001"))
+                .thenReturn(false);
+        when(vehicleRepository.saveAndFlush(vehicle))
+                .thenThrow(databaseIntegrityViolation(
+                        "23505",
+                        "uq_vehicles_registration_number_normalized"));
+
+        DuplicateVehicleException exception = assertThrows(
+                DuplicateVehicleException.class,
+                () -> vehicleService.createVehicle(vehicle));
+
+        assertEquals(
+                "A vehicle with registration number REG-001 already exists.",
+                exception.getMessage());
+    }
+
+    @Test
+    void createVehicleRethrowsUnrelatedDatabaseIntegrityViolation() {
+        Vehicle vehicle = createVehicle("REG-001");
+        when(vehicleRepository.existsByRegistrationNumberIgnoreCase("REG-001"))
+                .thenReturn(false);
+        DataIntegrityViolationException integrityViolation =
+                databaseIntegrityViolation("23514", "ck_vehicles_status");
+        when(vehicleRepository.saveAndFlush(vehicle))
+                .thenThrow(integrityViolation);
+
+        DataIntegrityViolationException exception = assertThrows(
+                DataIntegrityViolationException.class,
+                () -> vehicleService.createVehicle(vehicle));
+
+        assertSame(integrityViolation, exception);
     }
 
     @Test
@@ -134,7 +173,8 @@ class VehicleServiceTest {
                 .thenReturn(Optional.of(existingVehicle));
         when(vehicleRepository.findByRegistrationNumberIgnoreCase("REG-002"))
                 .thenReturn(Optional.empty());
-        when(vehicleRepository.save(existingVehicle)).thenReturn(existingVehicle);
+        when(vehicleRepository.saveAndFlush(existingVehicle))
+                .thenReturn(existingVehicle);
 
         Vehicle result = vehicleService.updateVehicle(1L, updatedVehicle);
 
@@ -147,7 +187,7 @@ class VehicleServiceTest {
         assertEquals(12.5, existingVehicle.getCapacity());
         assertEquals(1000.0, existingVehicle.getCurrentMileage());
         assertEquals("IN_USE", existingVehicle.getStatus());
-        verify(vehicleRepository).save(existingVehicle);
+        verify(vehicleRepository).saveAndFlush(existingVehicle);
     }
 
     @Test
@@ -158,13 +198,14 @@ class VehicleServiceTest {
                 .thenReturn(Optional.of(existingVehicle));
         when(vehicleRepository.findByRegistrationNumberIgnoreCase("REG-001"))
                 .thenReturn(Optional.of(existingVehicle));
-        when(vehicleRepository.save(existingVehicle)).thenReturn(existingVehicle);
+        when(vehicleRepository.saveAndFlush(existingVehicle))
+                .thenReturn(existingVehicle);
 
         Vehicle result = vehicleService.updateVehicle(1L, updatedVehicle);
 
         assertSame(existingVehicle, result);
         assertEquals("REG-001", existingVehicle.getRegistrationNumber());
-        verify(vehicleRepository).save(existingVehicle);
+        verify(vehicleRepository).saveAndFlush(existingVehicle);
     }
 
     @Test
@@ -182,7 +223,7 @@ class VehicleServiceTest {
                 DuplicateVehicleException.class,
                 () -> vehicleService.updateVehicle(1L, updatedVehicle));
 
-        verify(vehicleRepository, never()).save(any(Vehicle.class));
+        verify(vehicleRepository, never()).saveAndFlush(any(Vehicle.class));
     }
 
     @Test
@@ -305,6 +346,17 @@ class VehicleServiceTest {
         vehicle.setCurrentMileage(100.0);
         vehicle.setStatus("AVAILABLE");
         return vehicle;
+    }
+
+    private static DataIntegrityViolationException databaseIntegrityViolation(
+            String sqlState,
+            String constraintName) {
+        ConstraintViolationException cause = new ConstraintViolationException(
+                "Database integrity violation",
+                new SQLException("Database integrity violation", sqlState),
+                constraintName);
+        return new DataIntegrityViolationException(
+                "Database integrity violation", cause);
     }
 
     private Set<String> invalidFields(Vehicle vehicle) {
