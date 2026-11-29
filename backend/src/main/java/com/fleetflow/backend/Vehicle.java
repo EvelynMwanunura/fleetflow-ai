@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "vehicles")
@@ -14,15 +15,24 @@ public class Vehicle {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    private Long version;
+
+    @Column(name = "tenant_id", nullable = false)
+    private Long tenantId;
+
     @NotBlank
-    @Column(nullable = false, unique = true)
+    @Size(max = 100)
+    @Column(nullable = false)
     private String registrationNumber;
 
     @NotBlank
+    @Size(max = 200)
     @Column(nullable = false)
     private String make;
 
     @NotBlank
+    @Size(max = 200)
     @Column(nullable = false)
     private String model;
 
@@ -53,6 +63,22 @@ public class Vehicle {
 
     public Long getId() {
         return id;
+    }
+
+    void setTenantId(Long tenantId) {
+        this.tenantId = tenantId;
+    }
+
+    Long getTenantId() {
+        return tenantId;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public String getRegistrationNumber() {

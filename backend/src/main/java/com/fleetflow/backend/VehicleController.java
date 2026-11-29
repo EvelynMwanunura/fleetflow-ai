@@ -19,30 +19,44 @@ public class VehicleController {
     }
 
     @GetMapping
-    public List<Vehicle> getAllVehicles() {
-        return vehicleService.getAllVehicles();
+    public List<Vehicle> getAllVehicles(
+            @RequestHeader(name = "X-Tenant-ID", required = false)
+            Long selectedTenantId) {
+        return vehicleService.getAllVehicles(selectedTenantId);
     }
 
     @GetMapping("/{id}")
-    public Vehicle getVehicleById(@PathVariable Long id) {
-        return vehicleService.getVehicleById(id);
+    public Vehicle getVehicleById(
+            @PathVariable Long id,
+            @RequestHeader(name = "X-Tenant-ID", required = false)
+            Long selectedTenantId) {
+        return vehicleService.getVehicleById(id, selectedTenantId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Vehicle createVehicle(@Valid @RequestBody Vehicle vehicle) {
-        return vehicleService.createVehicle(vehicle);
+    public Vehicle createVehicle(
+            @Valid @RequestBody Vehicle vehicle,
+            @RequestHeader(name = "X-Tenant-ID", required = false)
+            Long selectedTenantId) {
+        return vehicleService.createVehicle(vehicle, selectedTenantId);
     }
-   @PutMapping("/{id}")
-public Vehicle updateVehicle(
-        @PathVariable Long id,
-        @Valid @RequestBody Vehicle vehicle) {
 
-    return vehicleService.updateVehicle(id, vehicle);
-        }
-@DeleteMapping("/{id}")
-@ResponseStatus(HttpStatus.NO_CONTENT)
-public void deleteVehicle(@PathVariable Long id) {
-    vehicleService.deleteVehicle(id);
-}
+    @PutMapping("/{id}")
+    public Vehicle updateVehicle(
+            @PathVariable Long id,
+            @Valid @RequestBody Vehicle vehicle,
+            @RequestHeader(name = "X-Tenant-ID", required = false)
+            Long selectedTenantId) {
+        return vehicleService.updateVehicle(id, vehicle, selectedTenantId);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteVehicle(
+            @PathVariable Long id,
+            @RequestHeader(name = "X-Tenant-ID", required = false)
+            Long selectedTenantId) {
+        vehicleService.deleteVehicle(id, selectedTenantId);
+    }
 }

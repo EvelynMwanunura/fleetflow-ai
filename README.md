@@ -47,7 +47,17 @@ fleetflow-ai/
 
 ## Development Status
 
-Currently in initial project setup.
+The backend now includes tenant-aware vehicle and fleet operations, authentication,
+invitations, finance workflows, migrations, and H2/PostgreSQL test configurations.
+This is an implementation milestone, not a production-readiness certification.
+Review the operational and security limitations in the documentation before
+deploying.
+
+- [Local development](docs/LOCAL_DEVELOPMENT.md)
+- [API reference](docs/API.md)
+- [Database and migrations](docs/DATABASE.md)
+- [Security and tenancy](docs/SECURITY_AND_TENANCY.md)
+- [Development log](docs/DEVELOPMENT_LOG.md)
 
 ## Development Approach
 
