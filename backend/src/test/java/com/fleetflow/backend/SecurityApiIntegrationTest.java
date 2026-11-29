@@ -124,6 +124,9 @@ class SecurityApiIntegrationTest {
                 .andReturn();
 
         Cookie sessionCookie = login.getResponse().getCookie("FLEETFLOW_SESSION");
+        mockMvc.perform(get("/api/v1/auth/me").cookie(sessionCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(adminEmail));
         mockMvc.perform(get("/api/v1/vehicles").cookie(sessionCookie))
                 .andExpect(status().isOk());
 
@@ -138,6 +141,36 @@ class SecurityApiIntegrationTest {
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/v1/vehicles").cookie(sessionCookie))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("Unauthorized"));
+        mockMvc.perform(get("/api/v1/auth/me").cookie(sessionCookie))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("Unauthorized"));
+    }
+
+    @Test
+    void currentUserReturnsTheAuthenticatedUserSummary() throws Exception {
+        registerAdmin();
+        ApplicationUser expectedUser = userRepository.findByEmail(adminEmail)
+                .orElseThrow();
+        Cookie sessionCookie = login(adminEmail);
+
+        mockMvc.perform(get("/api/v1/auth/me").cookie(sessionCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(expectedUser.getId()))
+                .andExpect(jsonPath("$.email").value(expectedUser.getEmail()))
+                .andExpect(jsonPath("$.displayName").value("Test Admin"))
+                .andExpect(jsonPath("$.role").value("BUSINESS_ADMIN"))
+                .andExpect(jsonPath("$.tenantId").value(expectedUser.getTenantId()))
+                .andExpect(jsonPath("$.token").doesNotExist())
+                .andExpect(jsonPath("$.sessionId").doesNotExist())
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+    }
+
+    @Test
+    void currentUserRequiresAnAuthenticatedSession() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("Unauthorized"));
     }

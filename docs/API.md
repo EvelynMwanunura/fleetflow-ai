@@ -12,6 +12,7 @@ Paginated list routes use Spring Data's page response shape and accept
 | `GET` | `/api/v1/auth/csrf` | Issue the CSRF cookie; send its value in `X-XSRF-TOKEN` for unsafe requests |
 | `POST` | `/api/v1/auth/register` | Create an organization and initial business administrator |
 | `POST` | `/api/v1/auth/login` | Authenticate and set the HttpOnly `FLEETFLOW_SESSION` cookie |
+| `GET` | `/api/v1/auth/me` | Return the current authenticated user's summary |
 | `POST` | `/api/v1/auth/logout` | Revoke the current session and expire its cookie |
 | `POST` | `/api/v1/auth/invitations` | Invite a permitted tenant role |
 | `POST` | `/api/v1/auth/invitations/accept` | Accept a one-time email invitation |
@@ -20,6 +21,11 @@ Registration accepts `tenantName`, lowercase URL-safe `tenantSlug`, `email`,
 `displayName`, and a 12–72 character `password`. Login accepts `email` and
 `password`. Successful login returns user information in JSON; it does not
 return the JWT in the body.
+
+`GET /api/v1/auth/me` requires a valid authenticated session cookie and returns
+the current `UserSummary` (`id`, `email`, `displayName`, `role`, and
+`tenantId`). Missing, expired, revoked, or inactive sessions return HTTP 401.
+The response does not include credentials or session tokens.
 
 ## Vehicles
 

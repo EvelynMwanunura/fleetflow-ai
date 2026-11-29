@@ -26,14 +26,17 @@ public class AuthController {
 
     private final AuthService authService;
     private final InvitationService invitationService;
+    private final TenantContext tenantContext;
     private final boolean secureCookie;
 
     public AuthController(
             AuthService authService,
             InvitationService invitationService,
+            TenantContext tenantContext,
             @Value("${fleetflow.security.cookie-secure:true}") boolean secureCookie) {
         this.authService = authService;
         this.invitationService = invitationService;
+        this.tenantContext = tenantContext;
         this.secureCookie = secureCookie;
     }
 
@@ -67,6 +70,12 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(session.user());
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserSummary> currentUser() {
+        return ResponseEntity.ok(
+                UserSummary.from(tenantContext.requireCurrentUser()));
     }
 
     @PostMapping("/logout")
